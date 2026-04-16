@@ -1,0 +1,82 @@
+﻿<!-- CreateOrderDialog.xaml -->
+<Window x:Class="BelkaFavoritProcurement.CreateOrderDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Создание заказа" Height="450" Width="550" WindowStartupLocation="CenterOwner">
+
+    <Window.Resources>
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#3D5A80"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyle}">
+            <Setter Property="Background" Value="#28A745"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="СОЗДАНИЕ ЗАКАЗА" FontSize="16" FontWeight="Bold" Margin="0,0,0,15"/>
+
+        <GroupBox Grid.Row="1" Header="Информация о договоре" Margin="0,0,0,15">
+            <StackPanel Margin="10">
+                <TextBlock x:Name="txtContractInfo" FontWeight="Bold"/>
+                <TextBlock x:Name="txtSupplier"/>
+                <TextBlock x:Name="txtTotalAmount" FontWeight="Bold" Foreground="#3D5A80"/>
+                <TextBlock x:Name="txtDeliveryTerms" FontSize="12" Foreground="#64748B"/>
+                <TextBlock x:Name="txtPaymentTerms" FontSize="12" Foreground="#64748B"/>
+            </StackPanel>
+        </GroupBox>
+
+        <GroupBox Grid.Row="2" Header="Данные заказа" Margin="0,0,0,15">
+            <StackPanel Margin="10">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <TextBlock Text="Номер заказа" FontWeight="Bold"/>
+                        <TextBox x:Name="txtOrderNumber" Height="28" IsReadOnly="True" Background="#F5F5F5"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="Дата заказа" FontWeight="Bold"/>
+                        <DatePicker x:Name="dpOrderDate" Height="28"/>
+                    </StackPanel>
+                </Grid>
+
+                <TextBlock Text="Ожидаемая дата поставки *" FontWeight="Bold" Margin="0,10,0,0"/>
+                <DatePicker x:Name="dpExpectedDate" Height="28"/>
+
+                <TextBlock Text="Примечание" FontWeight="Bold" Margin="0,10,0,0"/>
+                <TextBox x:Name="txtNotes" Height="50" TextWrapping="Wrap"/>
+            </StackPanel>
+        </GroupBox>
+
+        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="btnCreate" Content="✅ Создать заказ" Width="140" Height="35"
+                    Style="{StaticResource SuccessButtonStyle}" Click="btnCreate_Click"/>
+            <Button x:Name="btnCancel" Content="Отмена" Width="100" Height="35" Margin="10,0,0,0"
+                    Style="{StaticResource ButtonStyle}" Click="btnCancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

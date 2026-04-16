@@ -1,0 +1,64 @@
+﻿
+<Window x:Class="BelkaFavoritProcurement.SupplierEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Поставщик" Height="400" Width="500" WindowStartupLocation="CenterOwner">
+
+    <Window.Resources>
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#3D5A80"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Наименование *" FontWeight="Bold"/>
+            <TextBox x:Name="txtName" Height="28" Margin="0,0,0,15"/>
+
+            <TextBlock Text="ИНН"/>
+            <TextBox x:Name="txtINN" Height="28" Margin="0,0,0,15"/>
+
+            <TextBlock Text="Контактное лицо"/>
+            <TextBox x:Name="txtContactPerson" Height="28" Margin="0,0,0,15"/>
+
+            <TextBlock Text="Телефон"/>
+            <TextBox x:Name="txtPhone" Height="28" Margin="0,0,0,15"/>
+
+            <TextBlock Text="Email"/>
+            <TextBox x:Name="txtEmail" Height="28" Margin="0,0,0,15"/>
+
+            <TextBlock Text="Рейтинг"/>
+            <ComboBox x:Name="cmbRating" Height="28">
+                <ComboBoxItem Content="★ (1)"/>
+                <ComboBoxItem Content="★★ (2)"/>
+                <ComboBoxItem Content="★★★ (3)" IsSelected="True"/>
+                <ComboBoxItem Content="★★★★ (4)"/>
+                <ComboBoxItem Content="★★★★★ (5)"/>
+            </ComboBox>
+        </StackPanel>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="btnSave" Content="Сохранить" Width="100" Style="{StaticResource ButtonStyle}" Click="btnSave_Click"/>
+            <Button x:Name="btnCancel" Content="Отмена" Width="100" Margin="10,0,0,0" Style="{StaticResource ButtonStyle}" Click="btnCancel_Click"/>
+        </StackPanel>
+    </Grid>
+</Window>

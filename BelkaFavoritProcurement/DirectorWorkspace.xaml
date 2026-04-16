@@ -1,0 +1,128 @@
+﻿<!-- DirectorWorkspace.xaml -->
+<UserControl x:Class="BelkaFavoritProcurement.DirectorWorkspace"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Margin" Value="5"/>
+        </Style>
+
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#3D5A80"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="15,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="SuccessButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyle}">
+            <Setter Property="Background" Value="#28A745"/>
+        </Style>
+
+        <Style x:Key="DangerButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonStyle}">
+            <Setter Property="Background" Value="#DC3545"/>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Grid Margin="15">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <!-- Приветствие -->
+            <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                <StackPanel Margin="15">
+                    <TextBlock Text="РАБОЧЕЕ МЕСТО ДИРЕКТОРА" FontSize="18" FontWeight="Bold"/>
+                    <TextBlock x:Name="lblUserName" FontSize="14" Foreground="#64748B" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Статистика -->
+            <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+                <Border Style="{StaticResource CardStyle}" Width="200" Height="80">
+                    <StackPanel Margin="15">
+                        <TextBlock Text="Договоров на подпись" FontSize="12" Foreground="#64748B"/>
+                        <TextBlock x:Name="lblPendingCount" FontSize="28" FontWeight="Bold" Foreground="#DC3545"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource CardStyle}" Width="200" Height="80">
+                    <StackPanel Margin="15">
+                        <TextBlock Text="Активных договоров" FontSize="12" Foreground="#64748B"/>
+                        <TextBlock x:Name="lblActiveCount" FontSize="28" FontWeight="Bold" Foreground="#28A745"/>
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
+
+            <!-- Список договоров -->
+            <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="15,10">
+                        <TextBlock Text="📑 ДОГОВОРЫ НА ПОДПИСЬ" FontSize="16" FontWeight="Bold"/>
+                        <Button x:Name="btnRefresh" Content="🔄 Обновить" Width="120" Height="30" Margin="20,0,0,0"
+                                Style="{StaticResource ButtonStyle}" Click="btnRefresh_Click"/>
+                    </StackPanel>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="350"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Список -->
+                        <DataGrid x:Name="dgContracts" Grid.Column="0" AutoGenerateColumns="False" 
+                                  IsReadOnly="True" Margin="5" SelectionChanged="dgContracts_SelectionChanged">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="№ договора" Binding="{Binding ContractNumber}" Width="120"/>
+                                <DataGridTextColumn Header="Дата" Binding="{Binding ContractDate, StringFormat=dd.MM.yyyy}" Width="90"/>
+                                <DataGridTextColumn Header="Поставщик" Binding="{Binding SupplierName}" Width="200"/>
+                                <DataGridTextColumn Header="Сумма" Binding="{Binding TotalAmount, StringFormat=N2}" Width="120"/>
+                                <DataGridTextColumn Header="Создал" Binding="{Binding CreatedByName}" Width="150"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- Детали -->
+                        <Border Grid.Column="1" Background="#F8FAFC" Margin="5" Padding="10">
+                            <StackPanel>
+                                <TextBlock Text="ДЕТАЛИ ДОГОВОРА" FontSize="14" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <TextBox x:Name="txtContractDetails" IsReadOnly="True" TextWrapping="Wrap" 
+                                         Height="200" VerticalScrollBarVisibility="Auto" Background="White"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,15,0,0">
+                                    <Button x:Name="btnSign" Content="✅ ПОДПИСАТЬ" Width="140" Height="35"
+                                            Style="{StaticResource SuccessButtonStyle}" Click="btnSign_Click"/>
+                                    <Button x:Name="btnReject" Content="❌ ОТКЛОНИТЬ" Width="140" Height="35" Margin="10,0,0,0"
+                                            Style="{StaticResource DangerButtonStyle}" Click="btnReject_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

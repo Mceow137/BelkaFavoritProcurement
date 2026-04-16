@@ -1,0 +1,88 @@
+﻿<!-- ReportsPage.xaml -->
+<UserControl x:Class="BelkaFavoritProcurement.ReportsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#3D5A80"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="280"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Левая панель -->
+        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+            <StackPanel Margin="15">
+                <TextBlock Text="ОТЧЕТЫ" FontSize="18" FontWeight="Bold" Margin="0,0,0,15"/>
+
+                <TextBlock Text="Тип отчета:" FontWeight="Bold" Margin="0,0,0,10"/>
+                <RadioButton x:Name="rbPurchases" Content="Закупки" Margin="0,5" IsChecked="True" Checked="ReportType_Checked"/>
+                <RadioButton x:Name="rbStock" Content="Складские остатки" Margin="0,5" Checked="ReportType_Checked"/>
+                <RadioButton x:Name="rbSuppliers" Content="Поставщики" Margin="0,5" Checked="ReportType_Checked"/>
+                <RadioButton x:Name="rbABC" Content="ABC-анализ" Margin="0,5" Checked="ReportType_Checked"/>
+
+                <Separator Margin="0,15"/>
+
+                <TextBlock Text="Период:" FontWeight="Bold" Margin="0,0,0,5"/>
+                <TextBlock Text="С:" Margin="0,5,0,0"/>
+                <DatePicker x:Name="dpDateFrom" Height="28"/>
+                <TextBlock Text="По:" Margin="0,5,0,0"/>
+                <DatePicker x:Name="dpDateTo" Height="28"/>
+
+                <Button x:Name="btnGenerate" Content="📊 Сформировать" Height="40" Margin="0,15,0,0"
+                        Style="{StaticResource ButtonStyle}" Click="btnGenerate_Click"/>
+                <Button x:Name="btnExport" Content="📎 Экспорт в Excel" Height="35" Margin="0,5,0,0"
+                        Style="{StaticResource ButtonStyle}" Click="btnExport_Click"/>
+                <Button x:Name="btnPrint" Content="🖨️ Печать" Height="35" Margin="0,5,0,0"
+                        Style="{StaticResource ButtonStyle}" Click="btnPrint_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Правая панель -->
+        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="#F8FAFC" Padding="15" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+                    <StackPanel>
+                        <TextBlock x:Name="lblReportTitle" Text="Отчет по закупкам" FontSize="16" FontWeight="Bold"/>
+                        <TextBlock x:Name="lblReportPeriod" Text="Период: не выбран" FontSize="12" Foreground="#64748B"/>
+                    </StackPanel>
+                </Border>
+
+                <DataGrid x:Name="dgReportData" Grid.Row="1" AutoGenerateColumns="True" 
+                          IsReadOnly="True" Margin="5"/>
+
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

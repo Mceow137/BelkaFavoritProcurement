@@ -1,0 +1,107 @@
+﻿<!-- SuppliersPage.xaml -->
+<UserControl x:Class="BelkaFavoritProcurement.SuppliersPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <Style x:Key="CardStyle" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderThickness" Value="1"/>
+        </Style>
+
+        <Style x:Key="ButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#3D5A80"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="4" 
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Margin="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Заголовок -->
+        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+            <Grid Margin="10">
+                <StackPanel Orientation="Horizontal">
+                    <Button x:Name="btnAdd" Content="➕ Добавить" Width="120" Style="{StaticResource ButtonStyle}" Click="btnAdd_Click"/>
+                    <Button x:Name="btnEdit" Content="✏️ Редактировать" Width="130" Margin="10,0,0,0" Style="{StaticResource ButtonStyle}" Click="btnEdit_Click"/>
+                    <Button x:Name="btnRefresh" Content="🔄 Обновить" Width="120" Margin="10,0,0,0" Style="{StaticResource ButtonStyle}" Click="btnRefresh_Click"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <TextBlock Text="Поиск:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                    <TextBox x:Name="txtSearch" Width="250" Height="28" TextChanged="txtSearch_TextChanged"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Фильтры -->
+        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+            <StackPanel Orientation="Horizontal" Margin="10">
+                <TextBlock Text="Рейтинг:" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                <ComboBox x:Name="cmbRating" Width="120" Height="28" SelectionChanged="cmbRating_SelectionChanged">
+                    <ComboBoxItem Content="Все" IsSelected="True"/>
+                    <ComboBoxItem Content="★ и выше"/>
+                    <ComboBoxItem Content="★★ и выше"/>
+                    <ComboBoxItem Content="★★★ и выше"/>
+                    <ComboBoxItem Content="★★★★ и выше"/>
+                    <ComboBoxItem Content="★★★★★"/>
+                </ComboBox>
+                <Button x:Name="btnClearFilter" Content="Сбросить" Width="100" Margin="20,0,0,0" 
+                        Style="{StaticResource ButtonStyle}" Click="btnClearFilter_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Таблица -->
+        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+            <DataGrid x:Name="dgSuppliers" AutoGenerateColumns="False" IsReadOnly="True"
+                      SelectionMode="Single" SelectionChanged="dgSuppliers_SelectionChanged">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="50"/>
+                    <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="250"/>
+                    <DataGridTextColumn Header="ИНН" Binding="{Binding INN}" Width="120"/>
+                    <DataGridTextColumn Header="Контактное лицо" Binding="{Binding ContactPerson}" Width="180"/>
+                    <DataGridTextColumn Header="Телефон" Binding="{Binding Phone}" Width="150"/>
+                    <DataGridTextColumn Header="Email" Binding="{Binding Email}" Width="200"/>
+                    <DataGridTextColumn Header="Рейтинг" Binding="{Binding Rating}" Width="70"/>
+                    <DataGridTemplateColumn Header="Действия" Width="100">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Button Content="📋 Материалы" Click="btnViewMaterials_Click"
+                                        Tag="{Binding Id}" Style="{StaticResource ButtonStyle}" 
+                                        FontSize="11" Padding="8,3"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Статус -->
+        <Border Grid.Row="3" Background="#F8FAFC" Margin="0,5,0,0" Padding="10,5" CornerRadius="4">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="lblRecordCount" Text="Записей: 0"/>
+                <TextBlock Text=" | " Margin="10,0"/>
+                <TextBlock x:Name="lblSelected" Text="Выбран: нет"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

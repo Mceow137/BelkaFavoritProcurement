@@ -1,0 +1,93 @@
+﻿<!-- MainWindow.xaml - обновленное меню -->
+<Window x:Class="BelkaFavoritProcurement.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Система закупок - Белка-Фаворит" Height="700" Width="1100"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized">
+
+    <Window.Resources>
+        <Style x:Key="NavButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="200"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+            <Setter Property="HorizontalAlignment" Value="Stretch"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Padding" Value="15,0,0,0"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" 
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#3D5A80"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Левое меню -->
+        <Border Grid.Column="0" Background="#293241">
+            <StackPanel>
+                <TextBlock Text="БЕЛКА-ФАВОРИТ" FontSize="16" FontWeight="Bold" 
+                           Foreground="White" Margin="0,20,0,30" HorizontalAlignment="Center"/>
+
+                <!-- Кнопки для всех ролей (видимость управляется из кода) -->
+                <Button x:Name="btnStock" Content="📦 Склад" Style="{StaticResource NavButtonStyle}" Click="btnStock_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnRequests" Content="📋 Заявки" Style="{StaticResource NavButtonStyle}" Click="btnRequests_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnSuppliers" Content="🏢 Поставщики" Style="{StaticResource NavButtonStyle}" Click="btnSuppliers_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnContracts" Content="📑 Договоры" Style="{StaticResource NavButtonStyle}" Click="btnContracts_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnOrders" Content="📦 Заказы" Style="{StaticResource NavButtonStyle}" Click="btnOrders_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnDeliveries" Content="🚚 Поставки" Style="{StaticResource NavButtonStyle}" Click="btnDeliveries_Click" Visibility="Collapsed"/>
+                <Button x:Name="btnReports" Content="📊 Отчёты" Style="{StaticResource NavButtonStyle}" Click="btnReports_Click" Visibility="Collapsed"/>
+
+                <Separator Margin="10,20,10,10" Background="#98C1D9"/>
+
+                <Button x:Name="btnLogout" Content="🚪 Выход" Style="{StaticResource NavButtonStyle}" Click="btnLogout_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- Основной контент -->
+        <Border Grid.Column="1" Background="#F0F4F8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="50"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="25"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="White" BorderBrush="#E2E8F0" BorderThickness="0,0,0,1">
+                    <Grid Margin="15,0">
+                        <TextBlock x:Name="lblUserInfo" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <TextBlock x:Name="lblDate" VerticalAlignment="Center" Foreground="#64748B"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <ContentControl x:Name="mainContent" Grid.Row="1"/>
+
+                <Border Grid.Row="2" Background="#1E293B">
+                    <TextBlock x:Name="lblStatus" Text="Готов" Foreground="White" 
+                               VerticalAlignment="Center" Margin="10,0"/>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
