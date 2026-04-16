@@ -1,0 +1,675 @@
+-- =====================================================
+-- ПОЛНЫЙ СКРИПТ БАЗЫ ДАННЫХ
+-- Система управления закупками "Белка-Фаворит"
+-- =====================================================
+
+-- Удаляем базу если существует (осторожно!)
+IF EXISTS (SELECT * FROM sys.databases WHERE name = 'BelkaFavoritProcurement')
+    DROP DATABASE BelkaFavoritProcurement;
+GO
+
+-- Создаем новую базу данных
+CREATE DATABASE BelkaFavoritProcurement;
+GO
+
+USE BelkaFavoritProcurement;
+GO
+
+-- =====================================================
+-- 1. РОЛИ И ПОЛЬЗОВАТЕЛИ
+-- =====================================================
+CREATE TABLE Roles (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(50) NOT NULL UNIQUE,
+    Description NVARCHAR(200) NULL
+);
+
+INSERT INTO Roles (Name, Description) VALUES
+('Storekeeper', 'Кладовщик - проверка склада, создание заявок, приемка товара'),
+('Purchaser', 'Специалист по закупкам - поиск поставщиков, договоры, заказы'),
+('Director', 'Директор - подписание договоров'),
+('Admin', 'Администратор - полный доступ');
+
+CREATE TABLE Users (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Login NVARCHAR(50) NOT NULL UNIQUE,
+    Password NVARCHAR(256) NOT NULL,
+    FullName NVARCHAR(200) NOT NULL,
+    RoleId INT NOT NULL,
+    Email NVARCHAR(100) NULL,
+    Phone NVARCHAR(50) NULL,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    LastLoginAt DATETIME NULL,
+    FOREIGN KEY (RoleId) REFERENCES Roles(Id)
+);
+
+-- Тестовые пользователи (пароль: 123)
+INSERT INTO Users (Login, Password, FullName, RoleId) VALUES
+('storekeeper', '123', 'Петров Иван Сергеевич', 1),
+('purchaser', '123', 'Смирнова Елена Владимировна', 2),
+('director', '123', 'Сидоров Алексей Петрович', 3),
+('admin', 'admin', 'Администратор Системы', 4);
+
+-- =====================================================
+-- 2. СПРАВОЧНИКИ
+-- =====================================================
+
+-- Склады
+CREATE TABLE Warehouses (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL,
+    Code NVARCHAR(20) NULL,
+    Address NVARCHAR(300) NULL,
+    IsActive BIT DEFAULT 1
+);
+
+INSERT INTO Warehouses (Name, Code) VALUES 
+('Основной склад сырья', 'ОСС'),
+('Склад химикатов', 'СХ'),
+('Склад готовой продукции', 'СГП'),
+('Цеховой склад', 'ЦС');
+
+-- Единицы измерения
+CREATE TABLE Units (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(50) NOT NULL,
+    ShortName NVARCHAR(10) NOT NULL
+);
+
+INSERT INTO Units (Name, ShortName) VALUES
+('Килограмм', 'кг'),
+('Тонна', 'т'),
+('Штука', 'шт'),
+('Метр кубический', 'м³'),
+('Рулон', 'рул'),
+('Литр', 'л'),
+('Метр', 'м'),
+('Коробка', 'кор'),
+('Ящик', 'ящ'),
+('Упаковка', 'уп'),
+('Комплект', 'компл');
+
+-- Категории материалов
+CREATE TABLE MaterialCategories (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(100) NOT NULL,
+    Description NVARCHAR(500) NULL,
+    ParentCategoryId INT NULL,
+    FOREIGN KEY (ParentCategoryId) REFERENCES MaterialCategories(Id)
+);
+
+INSERT INTO MaterialCategories (Name, Description) VALUES
+('Химическое сырьё', 'Химикаты для производства спичек'),
+('Упаковочные материалы', 'Гофротара, плёнка, бумага'),
+('Древесное сырьё', 'Спичосина, шпон'),
+('Клеи и связующие', 'Клей мездровый, костный, ПВА'),
+('Краски и покрытия', 'Краска офсетная, лаки'),
+('Вспомогательные материалы', 'Тальк, мел, сера');
+
+-- Транспортные компании
+CREATE TABLE TransportCompanies (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(200) NOT NULL,
+    ContactPerson NVARCHAR(100) NULL,
+    Phone NVARCHAR(50) NULL,
+    Email NVARCHAR(100) NULL,
+    Notes NVARCHAR(500) NULL,
+    IsActive BIT DEFAULT 1
+);
+
+INSERT INTO TransportCompanies (Name, ContactPerson, Phone) VALUES
+('ИП Попыванова', 'Наталья', '89108157005'),
+('ИП Широких', NULL, NULL),
+('ИП Чекалкин', NULL, NULL),
+('Деловые линии', NULL, '8-800-100-80-00'),
+('Итеко', NULL, NULL);
+
+-- =====================================================
+-- 3. ПОСТАВЩИКИ
+-- =====================================================
+CREATE TABLE Suppliers (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Name NVARCHAR(200) NOT NULL,
+    LegalName NVARCHAR(500) NULL,
+    INN NVARCHAR(12) NULL,
+    KPP NVARCHAR(9) NULL,
+    LegalAddress NVARCHAR(500) NULL,
+    ActualAddress NVARCHAR(500) NULL,
+    City NVARCHAR(100) NULL,
+    Phone NVARCHAR(50) NULL,
+    Email NVARCHAR(100) NULL,
+    Website NVARCHAR(200) NULL,
+    ContactPerson NVARCHAR(200) NULL,
+    ContactPhone NVARCHAR(50) NULL,
+    ContactEmail NVARCHAR(100) NULL,
+    BankName NVARCHAR(200) NULL,
+    BIK NVARCHAR(9) NULL,
+    CorrespondentAccount NVARCHAR(20) NULL,
+    PaymentAccount NVARCHAR(20) NULL,
+    Rating INT DEFAULT 3 CHECK (Rating BETWEEN 1 AND 5),
+    Notes NVARCHAR(MAX) NULL,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE()
+);
+
+INSERT INTO Suppliers (Name, INN, ContactPerson, Phone, Email, Rating) VALUES
+('АО ОСК', '7801234567', 'Иванов Алексей Владимирович', '8(812)244-46-88', 'osk@mail.ru', 5),
+('ООО Пролетарий', '3201234567', 'Елена Семенок', '8(4832)36-70-90', 'ren@proletariy.ru', 4),
+('ООО Продест', '7601234567', 'Наталья', '(4852)23-05-76', 'prodest@mail.ru', 4),
+('ООО Рувакс', '5901234567', 'Маргарита Орлова', '8-909-102-11-40', 'ruwax@mail.ru', 3),
+('ООО Регион-Агро', '4301234567', 'Андрей', '8(8332)22-88-23', 'region-agro@mail.ru', 4),
+('ГРУППА КОМПАНИЙ ФОСАГРО', '3501234567', 'Фокин Артем', '8(8202)59-46-66', 'fosagro@mail.ru', 5);
+
+-- =====================================================
+-- 4. НОМЕНКЛАТУРА
+-- =====================================================
+CREATE TABLE Nomenclature (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    Article NVARCHAR(50) NULL,
+    Name NVARCHAR(200) NOT NULL,
+    FullName NVARCHAR(500) NULL,
+    CategoryId INT NOT NULL,
+    UnitId INT NOT NULL,
+    Specification NVARCHAR(MAX) NULL,
+    MinStock DECIMAL(18,3) NULL,
+    OptimalStock DECIMAL(18,3) NULL,
+    MaxStock DECIMAL(18,3) NULL,
+    ABC_Category CHAR(1) NULL,
+    XYZ_Category CHAR(1) NULL,
+    LeadTimeDays INT DEFAULT 14,
+    IsActive BIT DEFAULT 1,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (CategoryId) REFERENCES MaterialCategories(Id),
+    FOREIGN KEY (UnitId) REFERENCES Units(Id)
+);
+
+INSERT INTO Nomenclature (Name, CategoryId, UnitId, MinStock, OptimalStock) VALUES
+('Красный фосфор', 1, 1, 1000, 5000),
+('Бертсоль (хлорат калия)', 1, 1, 2000, 10000),
+('Картон для спичек', 2, 5, 5000, 20000),
+('Парафин', 1, 1, 10000, 40000),
+('Гофратара', 2, 3, 2000, 10000),
+('Клей мездровый', 4, 1, 2000, 8000),
+('Аммофос', 1, 1, 3000, 15000),
+('Белила цинковые', 1, 1, 1000, 5000),
+('Сера техническая', 1, 1, 2000, 10000),
+('Тальк', 6, 1, 1500, 8000);
+
+-- Связь поставщиков с материалами
+CREATE TABLE SupplierMaterials (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    SupplierId INT NOT NULL,
+    NomenclatureId INT NOT NULL,
+    SupplierArticle NVARCHAR(50) NULL,
+    Price DECIMAL(18,2) NULL,
+    PriceValidFrom DATE NULL,
+    PriceValidTo DATE NULL,
+    MinOrderQuantity DECIMAL(18,3) NULL,
+    DeliveryTerms NVARCHAR(200) NULL,
+    PaymentTerms NVARCHAR(200) NULL,
+    DeliveryDays INT NULL,
+    QualityRating INT DEFAULT 3,
+    DeliveryRating INT DEFAULT 3,
+    IsPreferred BIT DEFAULT 0,
+    Notes NVARCHAR(500) NULL,
+    FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id),
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id),
+    CONSTRAINT UQ_SupplierMaterial UNIQUE (SupplierId, NomenclatureId)
+);
+
+INSERT INTO SupplierMaterials (SupplierId, NomenclatureId, Price, IsPreferred) VALUES
+(1, 1, 2500, 1),
+(1, 2, 1800, 1),
+(2, 3, 450, 1),
+(3, 4, 850, 0),
+(4, 4, 820, 1),
+(5, 7, 1200, 1),
+(6, 7, 1150, 0);
+
+-- =====================================================
+-- 5. СКЛАДСКИЕ ОСТАТКИ
+-- =====================================================
+CREATE TABLE StockBalances (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    NomenclatureId INT NOT NULL,
+    WarehouseId INT NOT NULL,
+    Quantity DECIMAL(18,3) NOT NULL DEFAULT 0,
+    ReservedQuantity DECIMAL(18,3) NOT NULL DEFAULT 0,
+    LastUpdated DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id),
+    FOREIGN KEY (WarehouseId) REFERENCES Warehouses(Id),
+    CONSTRAINT UQ_StockBalance UNIQUE (NomenclatureId, WarehouseId)
+);
+
+-- Начальные остатки (низкие для демонстрации)
+INSERT INTO StockBalances (NomenclatureId, WarehouseId, Quantity) VALUES
+(1, 1, 500),   -- Фосфор - мало
+(2, 1, 1500),  -- Бертсоль - мало
+(3, 1, 3000),  -- Картон - мало
+(4, 1, 8000),  -- Парафин - мало
+(5, 1, 1500),  -- Гофратара - мало
+(6, 1, 1000),  -- Клей - мало
+(7, 1, 2000),  -- Аммофос - мало
+(8, 2, 800),   -- Белила - мало
+(9, 2, 1500),  -- Сера - мало
+(10, 1, 1200); -- Тальк - мало
+
+-- =====================================================
+-- 6. ЗАЯВКИ НА ЗАКУПКУ (Кладовщик)
+-- =====================================================
+CREATE TABLE PurchaseRequests (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    RequestNumber NVARCHAR(50) NOT NULL,
+    RequestDate DATE NOT NULL DEFAULT GETDATE(),
+    CreatedBy INT NOT NULL,
+    WarehouseId INT NOT NULL,
+    Status NVARCHAR(30) NOT NULL DEFAULT 'Draft',
+    Notes NVARCHAR(500) NULL,
+    SubmittedAt DATETIME NULL,
+    ProcessedAt DATETIME NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (CreatedBy) REFERENCES Users(Id),
+    FOREIGN KEY (WarehouseId) REFERENCES Warehouses(Id)
+);
+
+CREATE TABLE PurchaseRequestItems (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    RequestId INT NOT NULL,
+    NomenclatureId INT NOT NULL,
+    CurrentStock DECIMAL(18,3) NOT NULL,
+    RequiredQuantity DECIMAL(18,3) NOT NULL,
+    Notes NVARCHAR(500) NULL,
+    FOREIGN KEY (RequestId) REFERENCES PurchaseRequests(Id) ON DELETE CASCADE,
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id)
+);
+
+-- Тестовая заявка
+INSERT INTO PurchaseRequests (RequestNumber, RequestDate, CreatedBy, WarehouseId, Status, SubmittedAt)
+VALUES ('ЗАЯВ-2025-001', GETDATE(), 1, 1, 'Submitted', GETDATE());
+
+DECLARE @RequestId INT = SCOPE_IDENTITY();
+
+INSERT INTO PurchaseRequestItems (RequestId, NomenclatureId, CurrentStock, RequiredQuantity) VALUES
+(@RequestId, 1, 500, 2000),
+(@RequestId, 2, 1500, 5000),
+(@RequestId, 4, 8000, 20000);
+
+-- =====================================================
+-- 7. ДОГОВОРЫ (Специалист по закупкам)
+-- =====================================================
+CREATE TABLE Contracts (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    ContractNumber NVARCHAR(50) NOT NULL,
+    ContractDate DATE NOT NULL DEFAULT GETDATE(),
+    RequestId INT NULL,
+    SupplierId INT NOT NULL,
+    CreatedBy INT NOT NULL,
+    TotalAmount DECIMAL(18,2) NULL,
+    DeliveryTerms NVARCHAR(500) NULL,
+    PaymentTerms NVARCHAR(500) NULL,
+    ValidFrom DATE NULL,
+    ValidTo DATE NULL,
+    Status NVARCHAR(30) NOT NULL DEFAULT 'Draft',
+    SignedBy INT NULL,
+    SignedAt DATETIME NULL,
+    RejectReason NVARCHAR(500) NULL,
+    Notes NVARCHAR(MAX) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (RequestId) REFERENCES PurchaseRequests(Id),
+    FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id),
+    FOREIGN KEY (CreatedBy) REFERENCES Users(Id),
+    FOREIGN KEY (SignedBy) REFERENCES Users(Id)
+);
+
+CREATE TABLE ContractItems (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    ContractId INT NOT NULL,
+    NomenclatureId INT NOT NULL,
+    Quantity DECIMAL(18,3) NOT NULL,
+    Price DECIMAL(18,2) NOT NULL,
+    FOREIGN KEY (ContractId) REFERENCES Contracts(Id) ON DELETE CASCADE,
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id)
+);
+
+-- Тестовый договор на подписи
+INSERT INTO Contracts (ContractNumber, ContractDate, SupplierId, CreatedBy, TotalAmount, DeliveryTerms, PaymentTerms, Status)
+VALUES ('ДОГ-2025-001', GETDATE(), 1, 2, 150000, 'Доставка в течение 14 дней', 'Предоплата 50%', 'PendingSign');
+
+DECLARE @ContractId INT = SCOPE_IDENTITY();
+
+INSERT INTO ContractItems (ContractId, NomenclatureId, Quantity, Price) VALUES
+(@ContractId, 1, 2000, 2500),
+(@ContractId, 2, 5000, 1800);
+
+-- Тестовый подписанный договор
+INSERT INTO Contracts (ContractNumber, ContractDate, SupplierId, CreatedBy, TotalAmount, Status, SignedAt, SignedBy)
+VALUES ('ДОГ-2025-002', DATEADD(DAY, -2, GETDATE()), 2, 2, 250000, 'Signed', DATEADD(DAY, -1, GETDATE()), 3);
+
+DECLARE @SignedContractId INT = SCOPE_IDENTITY();
+
+INSERT INTO ContractItems (ContractId, NomenclatureId, Quantity, Price) VALUES
+(@SignedContractId, 3, 10000, 450),
+(@SignedContractId, 5, 5000, 300);
+
+-- =====================================================
+-- 8. ЗАКАЗЫ ПОСТАВЩИКАМ (Специалист по закупкам)
+-- =====================================================
+CREATE TABLE Orders (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    OrderNumber NVARCHAR(50) NOT NULL,
+    OrderDate DATE NOT NULL DEFAULT GETDATE(),
+    ContractId INT NULL,
+    SupplierId INT NOT NULL,
+    CreatedBy INT NOT NULL,
+    ExpectedDeliveryDate DATE NULL,
+    ActualDeliveryDate DATE NULL,
+    Status NVARCHAR(30) NOT NULL DEFAULT 'Draft',
+    TransportCompanyId INT NULL,
+    DeliveryCost DECIMAL(18,2) NULL,
+    Notes NVARCHAR(500) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    UpdatedAt DATETIME DEFAULT GETDATE(),
+    FOREIGN KEY (ContractId) REFERENCES Contracts(Id),
+    FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id),
+    FOREIGN KEY (CreatedBy) REFERENCES Users(Id),
+    FOREIGN KEY (TransportCompanyId) REFERENCES TransportCompanies(Id)
+);
+
+CREATE TABLE OrderItems (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    OrderId INT NOT NULL,
+    NomenclatureId INT NOT NULL,
+    Quantity DECIMAL(18,3) NOT NULL,
+    Price DECIMAL(18,2) NOT NULL,
+    FOREIGN KEY (OrderId) REFERENCES Orders(Id) ON DELETE CASCADE,
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id)
+);
+
+-- Тестовый заказ
+INSERT INTO Orders (OrderNumber, OrderDate, ContractId, SupplierId, CreatedBy, ExpectedDeliveryDate, Status)
+VALUES ('ЗАК-2025-001', GETDATE(), 2, 2, 2, DATEADD(DAY, 7, GETDATE()), 'Confirmed');
+
+DECLARE @OrderId INT = SCOPE_IDENTITY();
+
+INSERT INTO OrderItems (OrderId, NomenclatureId, Quantity, Price) VALUES
+(@OrderId, 3, 10000, 450),
+(@OrderId, 5, 5000, 300);
+
+-- =====================================================
+-- 9. ПОСТАВКИ И ПРИЕМКА (Кладовщик)
+-- =====================================================
+CREATE TABLE Deliveries (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    DeliveryNumber NVARCHAR(50) NOT NULL,
+    DeliveryDate DATE NOT NULL DEFAULT GETDATE(),
+    OrderId INT NOT NULL,
+    SupplierId INT NOT NULL,
+    WarehouseId INT NOT NULL,
+    ReceivedBy INT NOT NULL,
+    InvoiceNumber NVARCHAR(50) NULL,
+    Status NVARCHAR(30) NOT NULL DEFAULT 'Draft',
+    Notes NVARCHAR(500) NULL,
+    CreatedAt DATETIME DEFAULT GETDATE(),
+    PostedAt DATETIME NULL,
+    FOREIGN KEY (OrderId) REFERENCES Orders(Id),
+    FOREIGN KEY (SupplierId) REFERENCES Suppliers(Id),
+    FOREIGN KEY (WarehouseId) REFERENCES Warehouses(Id),
+    FOREIGN KEY (ReceivedBy) REFERENCES Users(Id)
+);
+
+CREATE TABLE DeliveryItems (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    DeliveryId INT NOT NULL,
+    NomenclatureId INT NOT NULL,
+    OrderedQuantity DECIMAL(18,3) NOT NULL,
+    ReceivedQuantity DECIMAL(18,3) NOT NULL,
+    AcceptedQuantity DECIMAL(18,3) NOT NULL,
+    RejectedQuantity DECIMAL(18,3) DEFAULT 0,
+    Price DECIMAL(18,2) NOT NULL,
+    QualityStatus NVARCHAR(30) NOT NULL DEFAULT 'Accepted',
+    RejectReason NVARCHAR(500) NULL,
+    BatchNumber NVARCHAR(50) NULL,
+    ExpirationDate DATE NULL,
+    CertificateNumber NVARCHAR(100) NULL,
+    FOREIGN KEY (DeliveryId) REFERENCES Deliveries(Id) ON DELETE CASCADE,
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id)
+);
+
+-- =====================================================
+-- 10. ДВИЖЕНИЕ ТОВАРОВ (История)
+-- =====================================================
+CREATE TABLE StockMovements (
+    Id INT IDENTITY(1,1) PRIMARY KEY,
+    NomenclatureId INT NOT NULL,
+    WarehouseId INT NOT NULL,
+    MovementType NVARCHAR(20) NOT NULL,
+    DocumentType NVARCHAR(50) NOT NULL,
+    DocumentId INT NOT NULL,
+    DocumentNumber NVARCHAR(50) NULL,
+    MovementDate DATETIME NOT NULL DEFAULT GETDATE(),
+    Quantity DECIMAL(18,3) NOT NULL,
+    BalanceAfter DECIMAL(18,3) NOT NULL,
+    Notes NVARCHAR(500) NULL,
+    FOREIGN KEY (NomenclatureId) REFERENCES Nomenclature(Id),
+    FOREIGN KEY (WarehouseId) REFERENCES Warehouses(Id)
+);
+
+-- =====================================================
+-- 11. ИНДЕКСЫ ДЛЯ ПРОИЗВОДИТЕЛЬНОСТИ
+-- =====================================================
+CREATE INDEX IX_PurchaseRequests_Status ON PurchaseRequests(Status);
+CREATE INDEX IX_PurchaseRequests_CreatedBy ON PurchaseRequests(CreatedBy);
+
+CREATE INDEX IX_Contracts_Status ON Contracts(Status);
+CREATE INDEX IX_Contracts_SupplierId ON Contracts(SupplierId);
+
+CREATE INDEX IX_Orders_Status ON Orders(Status);
+CREATE INDEX IX_Orders_SupplierId ON Orders(SupplierId);
+CREATE INDEX IX_Orders_ContractId ON Orders(ContractId);
+
+CREATE INDEX IX_StockBalances_NomenclatureId ON StockBalances(NomenclatureId);
+CREATE INDEX IX_StockBalances_WarehouseId ON StockBalances(WarehouseId);
+
+CREATE INDEX IX_Deliveries_OrderId ON Deliveries(OrderId);
+CREATE INDEX IX_Deliveries_Status ON Deliveries(Status);
+
+CREATE INDEX IX_StockMovements_NomenclatureId ON StockMovements(NomenclatureId);
+CREATE INDEX IX_StockMovements_MovementDate ON StockMovements(MovementDate);
+
+-- =====================================================
+-- 12. ПРЕДСТАВЛЕНИЯ ДЛЯ УДОБСТВА
+-- =====================================================
+
+-- Представление текущих остатков с информацией о материалах
+CREATE VIEW vw_CurrentStock AS
+SELECT 
+    n.Id as NomenclatureId,
+    n.Name as NomenclatureName,
+    n.Article,
+    c.Name as CategoryName,
+    u.ShortName as UnitName,
+    w.Id as WarehouseId,
+    w.Name as WarehouseName,
+    sb.Quantity,
+    sb.ReservedQuantity,
+    (sb.Quantity - sb.ReservedQuantity) as AvailableQuantity,
+    n.MinStock,
+    n.OptimalStock,
+    n.MaxStock,
+    CASE 
+        WHEN (sb.Quantity - sb.ReservedQuantity) <= 0 THEN 'Critical'
+        WHEN (sb.Quantity - sb.ReservedQuantity) <= n.MinStock THEN 'Low'
+        WHEN (sb.Quantity - sb.ReservedQuantity) >= n.MaxStock THEN 'Excess'
+        ELSE 'Normal'
+    END as StockStatus
+FROM StockBalances sb
+JOIN Nomenclature n ON sb.NomenclatureId = n.Id
+JOIN MaterialCategories c ON n.CategoryId = c.Id
+JOIN Units u ON n.UnitId = u.Id
+JOIN Warehouses w ON sb.WarehouseId = w.Id
+WHERE n.IsActive = 1;
+
+-- Представление заказов с суммами
+CREATE VIEW vw_OrdersWithTotals AS
+SELECT 
+    o.Id,
+    o.OrderNumber,
+    o.OrderDate,
+    o.SupplierId,
+    s.Name as SupplierName,
+    o.ExpectedDeliveryDate,
+    o.ActualDeliveryDate,
+    o.Status,
+    o.ContractId,
+    c.ContractNumber,
+    ISNULL(SUM(oi.Quantity * oi.Price), 0) as TotalAmount,
+    COUNT(oi.Id) as ItemsCount,
+    ISNULL((SELECT SUM(di.AcceptedQuantity) FROM DeliveryItems di 
+            JOIN Deliveries d ON di.DeliveryId = d.Id 
+            WHERE d.OrderId = o.Id), 0) as ReceivedQuantity
+FROM Orders o
+JOIN Suppliers s ON o.SupplierId = s.Id
+LEFT JOIN Contracts c ON o.ContractId = c.Id
+LEFT JOIN OrderItems oi ON o.Id = oi.OrderId
+GROUP BY o.Id, o.OrderNumber, o.OrderDate, o.SupplierId, s.Name, 
+         o.ExpectedDeliveryDate, o.ActualDeliveryDate, o.Status, 
+         o.ContractId, c.ContractNumber;
+
+-- Представление договоров с информацией
+CREATE VIEW vw_ContractsWithInfo AS
+SELECT 
+    c.Id,
+    c.ContractNumber,
+    c.ContractDate,
+    c.SupplierId,
+    s.Name as SupplierName,
+    c.TotalAmount,
+    c.Status,
+    c.SignedAt,
+    c.SignedBy,
+    u.FullName as SignedByName,
+    c.CreatedBy,
+    cu.FullName as CreatedByName,
+    (SELECT COUNT(*) FROM ContractItems WHERE ContractId = c.Id) as ItemsCount,
+    (SELECT COUNT(*) FROM Orders WHERE ContractId = c.Id) as OrdersCount
+FROM Contracts c
+JOIN Suppliers s ON c.SupplierId = s.Id
+LEFT JOIN Users u ON c.SignedBy = u.Id
+LEFT JOIN Users cu ON c.CreatedBy = cu.Id;
+
+-- =====================================================
+-- 13. ХРАНИМЫЕ ПРОЦЕДУРЫ
+-- =====================================================
+
+-- Проведение поступления
+CREATE PROCEDURE sp_PostDelivery
+    @DeliveryId INT,
+    @PostedBy NVARCHAR(100)
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    BEGIN TRANSACTION;
+    
+    BEGIN TRY
+        -- Проверяем статус
+        IF EXISTS (SELECT 1 FROM Deliveries WHERE Id = @DeliveryId AND Status = 'Posted')
+        BEGIN
+            RAISERROR('Документ уже проведен', 16, 1);
+            RETURN;
+        END
+        
+        -- Получаем данные поставки
+        DECLARE @WarehouseId INT, @OrderId INT;
+        SELECT @WarehouseId = WarehouseId, @OrderId = OrderId 
+        FROM Deliveries WHERE Id = @DeliveryId;
+        
+        -- Обновляем остатки
+        INSERT INTO StockBalances (NomenclatureId, WarehouseId, Quantity)
+        SELECT di.NomenclatureId, @WarehouseId, di.AcceptedQuantity
+        FROM DeliveryItems di
+        WHERE di.DeliveryId = @DeliveryId AND di.QualityStatus IN ('Accepted', 'PartialReject')
+        ON DUPLICATE KEY UPDATE Quantity = Quantity + di.AcceptedQuantity;
+        
+        -- Обновляем через MERGE (для SQL Server)
+        MERGE StockBalances AS target
+        USING (SELECT NomenclatureId, @WarehouseId as WarehouseId, SUM(AcceptedQuantity) as Quantity
+               FROM DeliveryItems 
+               WHERE DeliveryId = @DeliveryId AND QualityStatus IN ('Accepted', 'PartialReject')
+               GROUP BY NomenclatureId) AS source
+        ON target.NomenclatureId = source.NomenclatureId AND target.WarehouseId = source.WarehouseId
+        WHEN MATCHED THEN
+            UPDATE SET Quantity = target.Quantity + source.Quantity, LastUpdated = GETDATE()
+        WHEN NOT MATCHED THEN
+            INSERT (NomenclatureId, WarehouseId, Quantity) VALUES (source.NomenclatureId, source.WarehouseId, source.Quantity);
+        
+        -- Обновляем статус поставки
+        UPDATE Deliveries SET Status = 'Posted', PostedAt = GETDATE() WHERE Id = @DeliveryId;
+        
+        -- Обновляем статус заказа
+        DECLARE @TotalOrdered DECIMAL(18,3), @TotalReceived DECIMAL(18,3);
+        
+        SELECT @TotalOrdered = SUM(Quantity) FROM OrderItems WHERE OrderId = @OrderId;
+        SELECT @TotalReceived = SUM(AcceptedQuantity) FROM DeliveryItems di
+        JOIN Deliveries d ON di.DeliveryId = d.Id WHERE d.OrderId = @OrderId;
+        
+        UPDATE Orders 
+        SET Status = CASE 
+                        WHEN @TotalReceived >= @TotalOrdered THEN 'Completed'
+                        WHEN @TotalReceived > 0 THEN 'PartiallyReceived'
+                        ELSE Status
+                     END,
+            ActualDeliveryDate = CASE WHEN @TotalReceived > 0 THEN GETDATE() ELSE ActualDeliveryDate END
+        WHERE Id = @OrderId;
+        
+        COMMIT TRANSACTION;
+    END TRY
+    BEGIN CATCH
+        ROLLBACK TRANSACTION;
+        THROW;
+    END CATCH
+END;
+GO
+
+-- Получение статистики для дашборда
+CREATE PROCEDURE sp_GetDashboardStats
+AS
+BEGIN
+    SET NOCOUNT ON;
+    
+    SELECT 
+        (SELECT COUNT(*) FROM PurchaseRequests WHERE Status = 'Submitted') as PendingRequests,
+        (SELECT COUNT(*) FROM Contracts WHERE Status = 'PendingSign') as PendingContracts,
+        (SELECT COUNT(*) FROM Contracts WHERE Status = 'Signed') as SignedContracts,
+        (SELECT COUNT(*) FROM Orders WHERE Status IN ('Confirmed', 'InTransit')) as ActiveOrders,
+        (SELECT COUNT(*) FROM vw_CurrentStock WHERE StockStatus IN ('Critical', 'Low')) as LowStockItems,
+        (SELECT ISNULL(SUM(TotalAmount), 0) FROM Orders WHERE MONTH(OrderDate) = MONTH(GETDATE()) AND YEAR(OrderDate) = YEAR(GETDATE())) as MonthlyPurchases;
+END;
+GO
+
+-- =====================================================
+-- 14. ВЫВОД ИТОГОВОЙ ИНФОРМАЦИИ
+-- =====================================================
+PRINT '========================================';
+PRINT 'БАЗА ДАННЫХ УСПЕШНО СОЗДАНА';
+PRINT '========================================';
+PRINT '';
+PRINT 'ПОЛЬЗОВАТЕЛИ ДЛЯ ВХОДА:';
+PRINT '----------------------------------------';
+PRINT 'Кладовщик:           storekeeper / 123';
+PRINT 'Специалист по закупкам: purchaser / 123';
+PRINT 'Директор:            director / 123';
+PRINT 'Администратор:       admin / admin';
+PRINT '';
+PRINT 'ТЕСТОВЫЕ ДАННЫЕ:';
+PRINT '----------------------------------------';
+PRINT 'Заявки на закупку:   1 (в статусе Submitted)';
+PRINT 'Договоры:            2 (1 на подписи, 1 подписан)';
+PRINT 'Заказы:              1 (в статусе Confirmed)';
+PRINT 'Материалы:           10';
+PRINT 'Поставщики:          6';
+PRINT '========================================';
+GO
